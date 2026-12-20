@@ -1,9 +1,11 @@
-# Stav v0.2
+# Stav v0.3
+
+Knihy spracúva books.py. Overené na Linuxe je 6 testov vrátane textového PDF, EPUB, zachovania originálu, výberu, zrušenia a importu JSON. Skutočný model large-v3 a macOS ostávajú na otestovanie. Výber je heuristický. Pre AI poznámky pozri docs/book-notes.md.
 
 Inštalácia na plochu podľa README uchováva git v .system/scripts. Dáta sú mimo repa. Na Linuxe overené tri testy vrátane exportu s medzerou v ceste, spúšťač so simulovaným Homebrew a Pythonom. Skutočná inštalácia na macOS, YouTube a Whisper čakajú na overenie.
 
 
-Vstup je jedno video. studio.py rieši URL, lokálny prepis, FFmpeg a export. Výstupom je lokálny priečinok a ZIP. Spúšťač pre macOS používa Homebrew. Trvalý vyhľadávací index ani generovanie skillov zatiaľ nie sú súčasťou aplikácie.
+Vstup je jedno video. studio.py rieši URL, lokálny prepis, FFmpeg a export. Výstupom je lokálny priečinok a ZIP. Spúšťač pre macOS používa Homebrew. Videá zatiaľ nemajú vlastný index.
 
 Overené na Linuxe s FFmpeg a vzorovým textom sú odkazy, strih v 5. sekunde, záložná snímka v 30. sekunde, HTML a ZIP. Ďalší krok je skúška na Macu s krátkym vlastným YouTube videom a rovnakým lokálnym súborom. Over sťahovanie, dostupnosť modelu, jazyk a synchronizáciu na začiatku, v strede a na konci.
 

@@ -46,8 +46,8 @@ def frames(video,out):
 
 def transcribe(video):
     from faster_whisper import WhisperModel
-    model=WhisperModel('small',download_root=str(SYSTEM/'models'/'whisper'),device='cpu',compute_type='int8')
-    segments,info=model.transcribe(str(video),vad_filter=True)
+    model=WhisperModel('large-v3',download_root=str(SYSTEM/'models'/'whisper'),device='cpu',compute_type='int8')
+    segments,info=model.transcribe(str(video),vad_filter=True,task="transcribe")
     return [dict(start=s.start,end=s.end,text=s.text.strip()) for s in segments],info.language
 
 def export(out,title,url,shots,segments,lang):
@@ -100,5 +100,29 @@ def main(value):
         if sys.platform=='darwin':
             subprocess.run(['open',str(out/'index.html')])
 
+def dispatch(value):
+    import shlex
+    import books
+    if value == ':rebuild':
+        return books.rebuild(ROOT)
+    if value.startswith(('https://','http://')):
+        return main(value)
+    if not value:
+        return
+    path = Path(value).expanduser()
+    if not path.exists():
+        parts = shlex.split(value)
+        if len(parts)!=1:
+            raise ValueError('Vlož jeden súbor.')
+        path = Path(parts[0]).expanduser()
+    path = path.resolve(strict=True)
+    if path.suffix.lower() in ('.pdf','.epub','.json'):
+        return books.run(path, ROOT)
+    return main(str(path))
+
+
 if __name__=='__main__':
-    main(sys.argv[1] if len(sys.argv)>1 else input('YouTube URL alebo cesta k videu: ').strip().strip('"').strip("'"))
+    try:
+        dispatch(sys.argv[1] if len(sys.argv)>1 else input('YouTube odkaz alebo pretiahni video, PDF, EPUB či JSON: ').strip())
+    except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
+        sys.exit(f'Spracovanie zlyhalo: {exc}')

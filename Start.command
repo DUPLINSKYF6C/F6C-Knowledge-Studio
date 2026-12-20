@@ -7,7 +7,7 @@ else
   root="$PWD"
 fi
 system="$root/.system"
-mkdir -p "$root"/{Library/{YouTube,Videos,Documents,Notes},Exports,Skills} "$system"/{models/whisper,temp,cache,config,logs,database}
+mkdir -p "$root"/{Library/{YouTube,Videos,Documents,Notes,Books,Articles},Knowledge/{General,Photoshop,Blender},Manuals,Exports,Skills} "$system"/{models/whisper,temp,cache,config,logs,database}
 if [[ "$PWD" == "$system/scripts" && ! -e "$root/Start.command" && ! -L "$root/Start.command" ]]; then
   cat > "$root/Start.command" <<'LAUNCH'
 #!/bin/bash

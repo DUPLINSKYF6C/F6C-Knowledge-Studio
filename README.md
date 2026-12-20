@@ -1,4 +1,4 @@
-# Knowledge Studio · 0.2
+# Knowledge Studio · 0.3
 
 Lokálny prepis videa a obrazové poznámky pre Mac. Bez GPT API.
 
@@ -13,7 +13,7 @@ bash "$HOME/Desktop/Knowledge Studio/.system/scripts/Start.command"
 
 Ďalšie spustenia stačí otvoriť Start.command na ploche v Knowledge Studio. Pre aktualizáciu použi git -C "$HOME/Desktop/Knowledge Studio/.system/scripts" pull --ff-only a spusti znova.
 
-Homebrew doplní Python 3.12, FFmpeg a Deno do svojho prostredia. Skrytý priečinok .system obsahuje scripts (git), .venv (Python knižnice), models/whisper (model small od prvého prepisu), cache a temp. Priečinky logs, config a database sú pripravené pre ďalší vývoj. Pôvodné dáta v ~/F6C-Knowledge zostanú na mieste.
+Homebrew doplní Python 3.12, FFmpeg a Deno do svojho prostredia. Skrytý priečinok .system obsahuje scripts (git), .venv (Python knižnice), models/whisper (large-v3, približne 3,09 GB od prvého prepisu), cache a temp. Priečinky logs a config sú pripravené pre ďalší vývoj. Pôvodné dáta v ~/F6C-Knowledge zostanú na mieste.
 
 Vlož odkaz na jedno video alebo úplnú cestu k lokálnemu súboru. Použi materiál, ktorý smieš spracovať. Ak YouTube odmietne prístup, použi vlastný súbor.
 
@@ -28,3 +28,15 @@ Video z YouTube je dočasné. Lokálny originál sa nemení. Spracúva sa celé 
 [Stav a ďalšie experimenty](PROJECT.md) · [Pokyny pre agentov](AGENTS.md) · [Referenčné repozitáre](docs/context-repos.md)
 
 Spusti `python3 -m unittest -v` s FFmpeg v PATH. Testy používajú syntetické video a vzorový text bez siete a bez modelu.
+
+## Knihy a poznámky
+
+Pretiahni do Terminálu po výzve jedno textové PDF alebo EPUB bez DRM. Originál môžeš držať kdekoľvek, napríklad v Library/Books. Čítanie cez PyMuPDF nevyžaduje Whisper. Strany bez textovej vrstvy potrebujú samostatné OCR. Pri EPUB ide o orientačné poradie vo vykreslenom oddiele.
+
+Aplikácia hľadá v rôznych častiach knihy vety s opakujúcimi sa výrazmi. Ponúkne až 12 krátkych úryvkov v pôvodnom jazyku. Ide o výber viet bez kontroly pravdivosti. Návrhy sa zobrazia v histórii okna Terminálu. Uveď čísla (napr. 2,4), kategóriu a tagy. Enter pri výbere viet import zruší. Úplný text sa neserializuje a pôvodný súbor sa nemení.
+
+Pre AI spracovanie môžeš knihu, ktorú smieš zdieľať, vložiť do chatu s pokynom z docs/book-notes.md a potom pretiahnuť výsledný JSON do aplikácie. Lokálna aplikácia sama nič z knihy do chatu neposiela.
+
+Knowledge/{General,Blender,Photoshop}/book-*.json sú zdrojové záznamy. Všeobecné témy rozlišuj tagmi. Identický import sa neduplikuje. Pri odlišnom výbere vznikne ďalší záznam. Manuals/*.generated.md a .system/database/books.sqlite sú odvodené súbory. Neupravuj ich ručne. Po úpravách zdrojových záznamov zadaj :rebuild. Skill sa automaticky nevytvára.
+
+Videá používajú faster-whisper large-v3, CPU int8, prepis v pôvodnom jazyku. Starý model small sa nemaže.
