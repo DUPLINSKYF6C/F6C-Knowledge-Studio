@@ -1,0 +1,98 @@
+"""F6C Knowledge Studio • local video notes."""
+import json, re, subprocess, tempfile, shutil, sys
+from pathlib import Path
+from html import escape
+from urllib.parse import urlsplit, parse_qs
+
+def youtube(value):
+    u = urlsplit(value)
+    parts = u.path.strip('/').split('/')
+    key = ''
+    if u.hostname == 'youtu.be':
+        key = parts[0]
+    elif u.hostname in ('youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'):
+        if parts[0] == 'watch':
+            key = parse_qs(u.query).get('v',[''])[0]
+        elif parts[0] in ('shorts','live','embed') and len(parts)>1:
+            key = parts[1]
+    if u.scheme not in ('http','https') or not re.fullmatch(r'[\w-]{11}',key,re.ASCII):
+        raise ValueError('Vlož odkaz na konkrétne YouTube video.')
+    return 'https://www.youtube.com/watch?v='+key
+
+def stamp(t):
+    n=int(t)
+    return f'{n//3600:02}:{n//60%60:02}:{n%60:02}'
+
+def frames(video,out):
+    folder=out/'screenshots'
+    folder.mkdir()
+    # Limit cuts to one per four seconds, with a periodic fallback.
+    filt="setpts=PTS-STARTPTS,select='isnan(prev_selected_t)+gte(t-prev_selected_t,25)+gt(scene,0.22)*gte(t-prev_selected_t,4)',showinfo"
+    cmd=['ffmpeg','-nostdin','-hide_banner','-nostats','-i',str(video),'-map','0:v:0','-vf',filt,'-vsync','vfr','-q:v','3',str(folder/'%06d.jpg')]
+    with tempfile.TemporaryFile(mode='w+') as log:
+        proc=subprocess.run(cmd,stderr=log)
+        log.seek(0)
+        times=[float(m[1]) for line in log if 'Parsed_showinfo' in line and (m:=re.search(r'pts_time:\s*([0-9.eE+-]+)',line))]
+        if proc.returncode:
+            log.seek(0)
+            raise RuntimeError(log.read()[-600:])
+    files=sorted(folder.glob('*.jpg'))
+    if not files or len(files)!=len(times):
+        raise RuntimeError('Nepodarilo sa overiť časy snímok.')
+    return [dict(time=t,file=p.relative_to(out).as_posix()) for t,p in zip(times,files)]
+
+def transcribe(video):
+    from faster_whisper import WhisperModel
+    model=WhisperModel('small',device='cpu',compute_type='int8')
+    segments,info=model.transcribe(str(video),vad_filter=True)
+    return [dict(start=s.start,end=s.end,text=s.text.strip()) for s in segments],info.language
+
+def export(out,title,url,shots,segments,lang):
+    data=dict(title=title,url=url,language=lang,frames=shots,segments=segments)
+    (out/'timeline.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf8')
+    (out/'transcript.txt').write_text(''.join(f"[{stamp(s['start'])}] {s['text']}\n" for s in segments),encoding='utf8')
+    html=['''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+    <title>F6C • Knowledge Studio</title><style>body{margin:5vw auto;padding:0 5%;max-width:1180px;background:#10151d;color:#eef3ff;font:18px/1.6 system-ui}small,a,b{color:#82dfce}article{display:grid;grid-template-columns:55% 1fr;gap:4%;border-top:1px solid #354050;padding:2em 0}img{width:100%;border-radius:8px}p{margin:0 0 .7em} @media(max-width:760px){article{display:block}}</style><small>F6C　 /　 KNOWLEDGE STUDIO</small>''',f'<h1>{escape(title)}</h1>']
+    i=0
+    for j,shot in enumerate(shots):
+        t=shot['time']
+        stop=shots[j+1]['time'] if j+1<len(shots) else float('inf')
+        src=shot['file']
+        link=f'{url}&amp;t={int(t)}s' if url else src
+        html.append(f'<article><div><a href="{src}"><img loading="lazy" src="{src}"></a><br><a href="{link}">{stamp(t)}</a></div><div>')
+        while i<len(segments) and segments[i]['start']<stop:
+            s=segments[i]
+            html.append(f"<p><small>{stamp(s['start'])}</small> {escape(s['text'])}</p>")
+            i+=1
+        html.append('</div></article>')
+    (out/'index.html').write_text(''.join(html),encoding='utf8')
+    shutil.make_archive(str(out),'zip',out)
+
+def main(value):
+    root=Path.home()/'F6C-Knowledge'
+    root.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        url=None
+        if value.startswith(('https://','http://')):
+            url=youtube(value)
+            print('1/3  Sťahujem video…')
+            subprocess.run(['yt-dlp','--ignore-config','--no-playlist','--match-filter','!is_live','--write-info-json','-f','bv*[height<=1080]+ba/b[height<=1080]/b','-o','source.%(ext)s',url],cwd=tmp,check=True)
+            meta=json.loads((Path(tmp)/'source.info.json').read_text())
+            title=meta['title']
+            video=next(p for p in Path(tmp).glob('source.*') if p.suffix!='.json' and p.is_file())
+        else:
+            video=Path(value).expanduser().resolve(strict=True)
+            title=video.stem
+        print('2/3  Prepisujem zvuk lokálne cez Whisper…')
+        segments,lang=transcribe(video)
+        if not segments:
+            print('Nenašla sa reč. Prepis bude prázdny.')
+        print('3/3  Vyberám snímky a vytváram časovú os…')
+        out=Path(tempfile.mkdtemp(prefix=re.sub(r'[^\w-]+','_',title)[:55]+'-',dir=root))
+        export(out,title,url,frames(video,out),segments,lang)
+        print('Výstup:',out)
+        if sys.platform=='darwin':
+            subprocess.run(['open',str(out/'index.html')])
+
+if __name__=='__main__':
+    main(sys.argv[1] if len(sys.argv)>1 else input('YouTube URL alebo cesta k videu: ').strip().strip('"').strip("'"))

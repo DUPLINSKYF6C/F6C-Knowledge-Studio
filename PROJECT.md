@@ -1,0 +1,12 @@
+# Stav v0.1
+
+Vstup je jedno video. studio.py rieši URL, lokálny prepis, FFmpeg a export. Výstupom je lokálny priečinok a ZIP. Spúšťač pre macOS používa Homebrew. Trvalý vyhľadávací index ani generovanie skillov zatiaľ nie sú súčasťou aplikácie.
+
+Overené na Linuxe s FFmpeg a vzorovým textom sú odkazy, strih v 5. sekunde, záložná snímka v 30. sekunde, HTML a ZIP. Ďalší krok je skúška na Macu s krátkym vlastným YouTube videom a rovnakým lokálnym súborom. Over sťahovanie, dostupnosť modelu, jazyk a synchronizáciu na začiatku, v strede a na konci.
+
+## Poradie experimentov
+
+1. Ručné titulky v pôvodnom jazyku. Ak sú úplné, vynechať Whisper. Pri nedostupnosti použiť lokálny prepis. Zachovať pôvod a možnosť vynútiť Whisper.
+2. Porovnať CPU a MLX na rovnakom Macu a rovnakom modeli. Prvé stiahnutie merať zvlášť. Na 10 minútach reči merať čas, maximum RAM a chyby v 20 odborných výrazoch.
+3. Na nahrávke obrazovky ručne označiť 10 zmien malých panelov. Porovnať dnešný FFmpeg s regionálnym porovnaním a odstránením duplicít. Merať zásahy do 2 sekúnd, počet JPG a MB v ZIPe. Pridať kontaktný hárok a Markdown s časovými odkazmi.
+4. Až pri viacerých videách pridať SQLite FTS5 nad segmentmi. Agentovi vrátiť najprv čas a text, obrázok až na vyžiadanie.
