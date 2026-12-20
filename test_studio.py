@@ -36,3 +36,32 @@ class Studio(unittest.TestCase):
             self.assertEqual(len(list((root/'Library/Videos').glob('*/index.html'))),1)
             self.assertFalse(list((root/'.system/temp').iterdir()))
             self.assertTrue(video.exists())
+
+    def test_pyav19(self):
+        import sys, types, numpy as np
+        from unittest.mock import Mock, patch
+        model=Mock()
+        model.transcribe.side_effect=[TypeError("open() got an unexpected keyword argument 'metadata_errors'"),
+                                     ([],types.SimpleNamespace(language='sk'))]
+        module=types.SimpleNamespace(WhisperModel=Mock(return_value=model))
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules,{'faster_whisper':module}):
+            audio=Path(tmp)/'test tone.wav'
+            subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','sine=duration=1','-ac','2',str(audio)],check=True)
+            self.assertEqual(studio.transcribe(audio),([], 'sk'))
+            arr=model.transcribe.call_args.args[0]
+            self.assertEqual(arr.shape,(16000,))
+            self.assertEqual(arr.dtype,np.float32)
+            self.assertGreater(abs(arr).max(),0)
+
+    def test_retry(self):
+        from unittest.mock import patch
+        def fetch(cmd,cwd,check):
+            (Path(cwd)/'source.info.json').write_text('{"title":"Test"}')
+            (Path(cwd)/'source.mp4').write_bytes(b'video')
+        with tempfile.TemporaryDirectory() as tmp, patch.object(studio,'ROOT',Path(tmp)), patch.object(studio,'SYSTEM',Path(tmp)/'.system'), patch.object(studio.sys,'platform','test'), patch.object(studio.subprocess,'run',side_effect=fetch) as dl, patch.object(studio,'transcribe',side_effect=[RuntimeError(),([], 'sk')]), patch.object(studio,'frames',return_value=[]):
+            url='https://youtu.be/abcdefghijk'
+            with self.assertRaises(RuntimeError):
+                studio.main(url)
+            studio.main(url)
+            self.assertEqual(dl.call_count,1)
+            self.assertFalse(list((studio.SYSTEM/'cache/retry').iterdir()))

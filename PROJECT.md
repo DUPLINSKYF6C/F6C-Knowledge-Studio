@@ -1,5 +1,6 @@
-# Stav v0.3
+# Stav v0.3.1
 
+Oprava PyAV 19 a opakovanie stiahnutého videa. Na Linuxe prešlo 8 testov vrátane FFmpeg so syntetickým zvukom a simulovaným Whisperom. Reálny prepis na Macu čaká na overenie.
 Knihy spracúva books.py. Overené na Linuxe je 6 testov vrátane textového PDF, EPUB, zachovania originálu, výberu, zrušenia a importu JSON. Skutočný model large-v3 a macOS ostávajú na otestovanie. Výber je heuristický. Pre AI poznámky pozri docs/book-notes.md.
 
 Inštalácia na plochu podľa README uchováva git v .system/scripts. Dáta sú mimo repa. Na Linuxe overené tri testy vrátane exportu s medzerou v ceste, spúšťač so simulovaným Homebrew a Pythonom. Skutočná inštalácia na macOS, YouTube a Whisper čakajú na overenie.

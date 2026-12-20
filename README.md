@@ -1,4 +1,4 @@
-# Knowledge Studio · 0.3
+# Knowledge Studio · 0.3.1
 
 Lokálny prepis videa a obrazové poznámky pre Mac. Bez GPT API.
 
@@ -40,3 +40,7 @@ Pre AI spracovanie môžeš knihu, ktorú smieš zdieľať, vložiť do chatu s 
 Knowledge/{General,Blender,Photoshop}/book-*.json sú zdrojové záznamy. Všeobecné témy rozlišuj tagmi. Identický import sa neduplikuje. Pri odlišnom výbere vznikne ďalší záznam. Manuals/*.generated.md a .system/database/books.sqlite sú odvodené súbory. Neupravuj ich ručne. Po úpravách zdrojových záznamov zadaj :rebuild. Skill sa automaticky nevytvára.
 
 Videá používajú faster-whisper large-v3, CPU int8, prepis v pôvodnom jazyku. Starý model small sa nemaže.
+
+## Opakovanie po chybe
+
+Pri nekompatibilite metadata_errors použije aplikácia FFmpeg na dekódovanie do mono 16 kHz. Po úspešnom stiahnutí čaká video v .system/cache/retry až do úspešného exportu. Ak spracovanie zlyhá, zopakuj rovnaký odkaz. Pri zrušenej úlohe môžeš ručne odstrániť dvojicu .video a .txt pre dané ID. Nespúšťaj rovnaké video súčasne dvakrát. Spúšťač v .system/scripts prijíma aj URL ako argument v úvodzovkách.

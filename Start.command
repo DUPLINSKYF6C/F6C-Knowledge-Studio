@@ -30,4 +30,4 @@ if ! cmp -s requirements.txt "$venv/.installed"; then
   "$venv/bin/python" -m pip install -q -r requirements.txt
   cp requirements.txt "$venv/.installed"
 fi
-exec "$venv/bin/python" -u studio.py
+exec "$venv/bin/python" -u studio.py "$@"

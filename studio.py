@@ -47,7 +47,20 @@ def frames(video,out):
 def transcribe(video):
     from faster_whisper import WhisperModel
     model=WhisperModel('large-v3',download_root=str(SYSTEM/'models'/'whisper'),device='cpu',compute_type='int8')
-    segments,info=model.transcribe(str(video),vad_filter=True,task="transcribe")
+    try:
+        segments,info=model.transcribe(str(video),vad_filter=True,task="transcribe")
+    except TypeError as exc:
+        if 'metadata_errors' not in str(exc):
+            raise
+        print('Načítavam zvuk cez FFmpeg…')
+        import numpy as np
+        pcm=subprocess.check_output(['ffmpeg','-nostdin','-v','error','-i',str(video),
+                                     '-map','0:a:0','-ac','1','-ar','16000','-f','f32le','pipe:1'])
+        audio=np.frombuffer(pcm,dtype='<f4').copy()
+        del pcm
+        if not audio.size:
+            raise ValueError('Prázdna zvuková stopa.')
+        segments,info=model.transcribe(audio,vad_filter=True,task="transcribe")
     return [dict(start=s.start,end=s.end,text=s.text.strip()) for s in segments],info.language
 
 def export(out,title,url,shots,segments,lang):
@@ -80,11 +93,22 @@ def main(value):
         url=None
         if value.startswith(('https://','http://')):
             url=youtube(value)
-            print('1/3  Sťahujem video…')
-            subprocess.run(['yt-dlp','--ignore-config','--no-playlist','--match-filter','!is_live','--write-info-json','-f','bv*[height<=1080]+ba/b[height<=1080]/b','-o','source.%(ext)s',url],cwd=tmp,check=True)
-            meta=json.loads((Path(tmp)/'source.info.json').read_text())
-            title=meta['title']
-            video=next(p for p in Path(tmp).glob('source.*') if p.suffix!='.json' and p.is_file())
+            key=url.split('=')[-1]
+            cache=SYSTEM/'cache'/'retry'
+            cache.mkdir(parents=True,exist_ok=True)
+            saved=cache/(key+'.video')
+            if saved.is_file():
+                print('1/3  Používam video z predchádzajúceho pokusu…')
+                video=saved
+                title=(cache/(key+'.txt')).read_text(encoding='utf8')
+            else:
+                print('1/3  Sťahujem video…')
+                subprocess.run(['yt-dlp','--ignore-config','--no-playlist','--match-filter','!is_live','--write-info-json','-f','bv*[height<=1080]+ba/b[height<=1080]/b','-o','source.%(ext)s',url],cwd=tmp,check=True)
+                meta=json.loads((Path(tmp)/'source.info.json').read_text())
+                title=meta['title']
+                video=next(p for p in Path(tmp).glob('source.*') if p.suffix!='.json' and p.is_file())
+                (cache/(key+'.txt')).write_text(title,encoding='utf8')
+                video=video.replace(saved)
         else:
             video=Path(value).expanduser().resolve(strict=True)
             title=video.stem
@@ -96,6 +120,9 @@ def main(value):
         out=Path(tempfile.mkdtemp(prefix=re.sub(r'[^\w-]+','_',title)[:55]+'-',dir=root))
         archive=export(out,title,url,frames(video,out),segments,lang)
         print('ZIP:', shutil.move(archive,ROOT/'Exports'/Path(archive).name))
+        if url:
+            saved.unlink(missing_ok=True)
+            (cache/(key+'.txt')).unlink(missing_ok=True)
         print('Výstup:',out)
         if sys.platform=='darwin':
             subprocess.run(['open',str(out/'index.html')])
