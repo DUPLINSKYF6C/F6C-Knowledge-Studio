@@ -1,4 +1,8 @@
-# Stav v0.6
+# Stav v0.7
+
+book_import.py pripravuje tri režimy bez kópie dokumentu. Testy na Linuxe s PyMuPDF 1.26.6 overili syntetické PDF, EPUB, tabuľku, sken, opakovaný import a sken zdrojov. Skutočná kniha používateľa a macOS čakajú na overenie.
+
+## Stav v0.6
 
 Stav techník v techniques.py, :review a :rebuild. Oddelené JSON v Knowledge/Reviews, index techniques a manuály. Linux: testy starých zdrojov, verzií a explicitného schvaľovania. macOS zatiaľ neoverené.
 Import JSON s odtlačkom zachováva zdroj aj metadata. Agent Reach je iba príklad pre prieskum na výslovnú požiadavku. Pôvodný nezmenený AGENTS.md dostane doplnok pri štarte. Testy na Linuxe.

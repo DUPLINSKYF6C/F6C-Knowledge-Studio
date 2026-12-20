@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 
@@ -46,7 +47,37 @@ def scan(root):
                 if any((folder/f).is_symlink() or not (folder/f).is_file()
                        for f in ('timeline.json','transcript.txt','index.html')):
                     result['incomplete'].append(str(folder.relative_to(root)))
+    packages, best = set(), {}
+    priority={'text':1, 'smart':2, 'visual':3}
+    base=library/'Books'
+    if not library.is_symlink() and base.is_dir() and not base.is_symlink():
+        for folder in sorted(base.iterdir()):
+            if folder.is_symlink() or not folder.is_dir() or folder.name.startswith('.'):
+                continue
+            if not re.search(r'-[0-9a-f]{16}-(text|smart|visual)$',folder.name):
+                continue
+            packages.add(folder)
+            try:
+                for name in ('metadata.json','transcript.txt','chapters.json','index.html'):
+                    if (folder/name).is_symlink() or not (folder/name).is_file():
+                        raise ValueError()
+                meta=json.loads((folder/'metadata.json').read_text(encoding='utf8'))
+                key,mode=meta['source_id'],meta['mode']
+                if (meta['kind']!='knowledge-book' or not re.fullmatch('[a-f0-9]{64}',key)
+                    or mode not in priority or not folder.name.endswith(f'-{key[:16]}-{mode}')):
+                    raise ValueError()
+                if key not in best or priority[mode]>priority[best[key][0]]:
+                    best[key]=(mode,folder)
+            except (OSError,ValueError,TypeError,KeyError):
+                result['incomplete'].append(str(folder.relative_to(root)))
+    for key,(mode,folder) in best.items():
+        path=str((folder/'metadata.json').relative_to(root))
+        result['sources'].append(dict(path=path,source_id=key,mode=mode,
+                                      state='processed' if key in done else 'new'))
+        seen[key]=path
     for p in files(library):
+        if any(parent in packages for parent in p.parents):
+            continue
         area=p.relative_to(library).parts[0]
         if area in ('YouTube','Videos'):
             if p.name!='timeline.json' or str(p.parent.relative_to(root)) in result['incomplete']:

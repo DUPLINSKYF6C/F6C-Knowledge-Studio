@@ -28,6 +28,9 @@ if [[ "$PWD" == "$system/scripts" && -f "$root/AGENTS.md" && ! -L "$root/AGENTS.
   if cat context/AGENTS.md context/web.md | cmp -s - "$root/AGENTS.md"; then
     cat context/reviews.md >> "$root/AGENTS.md"
   fi
+  if cat context/AGENTS.md context/web.md context/reviews.md | cmp -s - "$root/AGENTS.md"; then
+    cat context/books.md >> "$root/AGENTS.md"
+  fi
 fi
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 command -v brew >/dev/null || { echo 'Najprv nainštaluj Homebrew z https://brew.sh'; exit 1; }

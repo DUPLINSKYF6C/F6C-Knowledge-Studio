@@ -1,4 +1,4 @@
-"""Local book notes. Raw page text stays in memory."""
+"""Local book notes. Source packages and reviewed notes are separate."""
 import techniques
 import hashlib
 import json
@@ -6,58 +6,16 @@ import os
 import re
 import sqlite3
 import tempfile
-from collections import Counter
+import subprocess
+import sys
 from pathlib import Path
 
 GROUPS = ('General', 'Photoshop', 'Blender')
 
 
-def extract(path):
-    import pymupdf
-    entries = []
-    skipped = 0
-    with pymupdf.open(path) as doc:
-        if doc.needs_pass:
-            raise ValueError('Kniha je zamknutá. Použi prístupnú kópiu.')
-        title = (doc.metadata or {}).get('title') or path.stem
-        for i, page in enumerate(doc):
-            where = f's. {i+1}'
-            if path.suffix.lower() == '.epub':
-                ch, pos = doc.location_from_page_number(i)
-                where = f'EPUB oddiel {ch+1}, obrazovka {pos+1}'
-            text = page.get_text(sort=True).strip()
-            if not text:
-                skipped += 1
-            for line in re.split(r'(?<=[.!?])\s+|\n\s*\n', text):
-                line = ' '.join(line.split())
-                if 30 <= len(line) <= 460 and sum(c.isalpha() for c in line) > len(line)*.55:
-                    entries.append((where, line))
-    if skipped:
-        print(f'Strán bez textu: {skipped}. Skeny vyžadujú OCR.')
-    if not entries:
-        raise ValueError('Žiadne vhodné vety. Pri skene najskôr použi OCR.')
-    return title, entries
-
-
-def select(entries, limit=12):
-    # Rank by repeated terms, then spread the budget across the book.
-    vocab = [set(re.findall(r'[^\W\d_]{5,}', s.casefold())) for _, s in entries]
-    freq = Counter(w for words in vocab for w in words)
-    scores = [sum(min(freq[w], 30) for w in words) / max(1,len(words))**.6
-              for words in vocab]
-    chosen = []
-    n = len(entries)
-    blocks = min(n, limit)
-    for k in range(blocks):
-        indices = range(k*n//blocks, (k+1)*n//blocks)
-        for i in sorted(indices, key=scores.__getitem__, reverse=True):
-            if any(entries[i][1].casefold() == entries[j][1].casefold() or
-                   (vocab[i] and len(vocab[i]&vocab[j]) > .75*len(vocab[i]|vocab[j]))
-                   for j in chosen):
-                continue
-            chosen.append(i)
-            break
-    return [dict(location=entries[i][0], text=entries[i][1]) for i in chosen]
+def open_viewer(folder):
+    if sys.platform == 'darwin':
+        subprocess.run(['open',str(folder/'index.html')],check=False)
 
 
 def save(path, text):
@@ -137,19 +95,17 @@ def run(path, root):
         if input('Importovať poznámky? [a/N] ').strip().lower()=='a':
             store(root,data)
         return
-    title, entries = extract(path)
-    options = select(entries)
-    print(title, '· návrhy viet zo zdroja, bez overenia')
-    for i, note in enumerate(options,1):
-        print(f"{i}. [{note['location']}] {note['text']}")
-    choice = input('Uložiť čísla oddelené čiarkou, * pre všetky, Enter zruší: ').strip()
-    if not choice:
-        return
-    ids = list(range(1,len(options)+1)) if choice=='*' else [int(x) for x in choice.split(',')]
-    if not all(1<=i<=len(options) for i in ids):
-        raise ValueError('Neplatné číslo poznámky.')
-    group = input('General [Enter], Photoshop [p], Blender [b]: ').strip().lower()
-    tags = input('Tagy oddelené čiarkou, napr. lifestyle, prompting: ')
-    store(root,dict(title=title, category={'':'General','p':'Photoshop','b':'Blender'}[group],
-                    tags=[x.strip() for x in tags.split(',') if x.strip()],
-                    notes=[options[i-1] for i in ids]))
+    from book_import import prepare
+    modes={'1':'text','2':'smart','3':'visual','':'smart'}
+    print('1  Text only · text a kapitoly')
+    print('2  Smart · text, tabuľky a vybrané náhľady (Enter)')
+    print('3  Visual · text a náhľad každej strany')
+    while True:
+        choice=input('Režim 1/2/3, q zruší: ').strip().lower()
+        if choice=='q':
+            return
+        if choice in modes:
+            folder=prepare(path,root,modes[choice])
+            open_viewer(folder)
+            return folder
+        print('Zadaj číslo 1, 2 alebo 3.')

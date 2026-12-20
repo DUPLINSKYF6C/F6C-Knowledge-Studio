@@ -1,4 +1,4 @@
-# Knowledge Studio · 0.6
+# Knowledge Studio · 0.7
 
 Lokálny prepis videa a obrazové poznámky pre Mac. Bez GPT API.
 
@@ -31,11 +31,19 @@ Spusti `python3 -m unittest -v` s FFmpeg v PATH. Testy používajú syntetické 
 
 ## Knihy a poznámky
 
-Pretiahni do Terminálu po výzve jedno textové PDF alebo EPUB bez DRM. Originál môžeš držať kdekoľvek, napríklad v Library/Books. Čítanie cez PyMuPDF nevyžaduje Whisper. Strany bez textovej vrstvy potrebujú samostatné OCR. Pri EPUB ide o orientačné poradie vo vykreslenom oddiele.
+Spusti Start.command a pretiahni jedno PDF alebo EPUB bez DRM do Terminálu. Vyber režim a potvrď Enterom. Samotný Enter spustí Smart. Na zrušenie použi q.
 
-Aplikácia hľadá v rôznych častiach knihy vety s opakujúcimi sa výrazmi. Ponúkne až 12 krátkych úryvkov v pôvodnom jazyku. Ide o výber viet bez kontroly pravdivosti. Návrhy sa zobrazia v histórii okna Terminálu. Uveď čísla (napr. 2,4), kategóriu a tagy. Enter pri výbere viet import zruší. Úplný text sa neserializuje a pôvodný súbor sa nemení.
+| Voľba | Výstup |
+|---|---|
+| 1 · Text only | Dostupný text, označenia strán, kapitoly a HTML bez obrázkov. |
+| 2 · Smart | Navyše rozpoznané tabuľky a náhľady strán s grafickými prvkami, tabuľkami alebo bez textu. |
+| 3 · Visual | Navyše rozpoznané tabuľky a náhľady všetkých strán vrátane obrázkov v pôvodnom rozložení. |
 
-Pre AI spracovanie môžeš knihu, ktorú smieš zdieľať, vložiť do chatu s pokynom z docs/book-notes.md a potom pretiahnuť výsledný JSON do aplikácie. Lokálna aplikácia sama nič z knihy do chatu neposiela.
+Library/Books obsahuje priečinok pre každý režim. Ukladá sa transcript.txt, metadata.json, chapters.json a index.html. Ak chýbajú záložky, použijú sa oddiely EPUB alebo bloky po 10 stranách. Čísla PDF sú poradové, v EPUB sú obrazovky závislé od zalomenia. Smart a Visual pridajú tables.json a pri náhľadoch illustrations/. Detekcia je heuristická. Najmä zložité tabuľky, viacstĺpcové strany a príklady kódu porovnaj s predlohou. OCR nie je súčasťou importu.
+
+Pôvodný dokument zostáva na mieste. source.local obsahuje iba miestnu cestu a do ZIPu v Exports sa nepridáva. ZIP obsahuje dostupný text aj zvolené náhľady. Zdieľaj ho len pri oprávnení zdieľať obsah. Visual môže byť väčší ako originál. Opakované otvorenie tej istej knihy v rovnakom režime použije existujúci výstup. Pri viacerých režimoch sken uprednostní Visual, potom Smart a Text. Identita zdroja je SHA-256 originálu.
+
+Import otvorí HTML. Samotné poznatky v Knowledge a Manuals vytvára agent podľa AGENTS.md alebo import JSON. Žiadny obsah sa automaticky neposiela na externú AI službu.
 
 Knowledge/{General,Blender,Photoshop}/book-*.json sú zdrojové záznamy. Všeobecné témy rozlišuj tagmi. Identický import sa neduplikuje. Pri odlišnom výbere vznikne ďalší záznam. Manuals/*.generated.md a .system/database/books.sqlite sú odvodené súbory. Neupravuj ich ručne. Po úpravách zdrojových záznamov zadaj :rebuild. Skill sa automaticky nevytvára.
 
@@ -49,7 +57,7 @@ Od v0.4.2 sa hotový prepis uloží pred výberom snímok do .system/cache/trans
 
 ## Kontext pre lokálneho AI agenta
 
-Pri štarte z .system/scripts sa do hlavného priečinka pridajú AGENTS.md a BRIEF.md. Existujúce súbory ostanú zachované. Aktuálne šablóny sú v context/. Agentovi s prístupom k hlavnému priečinku zadaj „Prečítaj AGENTS.md a BRIEF.md a spracuj nové materiály.“ Výber významných poznatkov vyžaduje agenta. Samotný sken je lokálny a iba číta súbory. Staršie záznamy bez odtlačku vyžadujú prvé ručné porovnanie. Knihy otvorené mimo Library sa nekopírujú.
+Pri štarte z .system/scripts sa do hlavného priečinka pridajú AGENTS.md a BRIEF.md. Existujúce súbory ostanú zachované. Aktuálne šablóny sú v context/. Agentovi s prístupom k hlavnému priečinku zadaj „Prečítaj AGENTS.md a BRIEF.md a spracuj nové materiály.“ Výber významných poznatkov vyžaduje agenta. Samotný sken je lokálny a iba číta súbory. Staršie záznamy bez odtlačku vyžadujú prvé ručné porovnanie. Originál knihy ostáva na pôvodnom mieste.
 
 ## 0.6 · Hodnotenie jednotlivých techník
 
