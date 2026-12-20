@@ -1,4 +1,4 @@
-# Knowledge Studio · 0.4.1.1
+# Knowledge Studio · 0.5
 
 Lokálny prepis videa a obrazové poznámky pre Mac. Bez GPT API.
 
@@ -46,3 +46,7 @@ Na natívnom Apple Silicon je predvolený MLX Whisper Large v3 FP16 (GPU). Prvý
 Po úspešnom stiahnutí čaká video v .system/cache/retry až do úspešného exportu. Ak spracovanie zlyhá, zopakuj rovnaký odkaz. Pri zrušenej úlohe môžeš ručne odstrániť dvojicu .video a .txt pre dané ID. Nespúšťaj rovnaké video súčasne dvakrát. Spúšťač v .system/scripts prijíma aj URL ako argument v úvodzovkách.
 
 Od v0.4.2 sa hotový prepis uloží pred výberom snímok do .system/cache/transcripts. Pri zlyhaní výberu alebo exportu spusti rovnaký odkaz alebo nezmenený súbor znova. Po úspešnom exporte sa dočasný prepis odstráni. Staršie neuložené prepisy nemožno obnoviť.
+
+## Kontext pre lokálneho AI agenta
+
+Pri štarte z .system/scripts sa do hlavného priečinka pridajú AGENTS.md a BRIEF.md. Existujúce súbory ostanú zachované. Aktuálne šablóny sú v context/. Agentovi s prístupom k hlavnému priečinku zadaj „Prečítaj AGENTS.md a BRIEF.md a spracuj nové materiály.“ Výber významných poznatkov vyžaduje agenta. Samotný sken je lokálny a iba číta súbory. Staršie záznamy bez odtlačku vyžadujú prvé ručné porovnanie. Knihy otvorené mimo Library sa nekopírujú.

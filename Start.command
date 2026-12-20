@@ -16,6 +16,11 @@ exec /bin/bash .system/scripts/Start.command
 LAUNCH
   chmod +x "$root/Start.command"
 fi
+for guide in AGENTS.md BRIEF.md; do
+  if [[ ! -e "$root/$guide" && ! -L "$root/$guide" ]]; then
+    cp -n "context/$guide" "$root/$guide"
+  fi
+done
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 command -v brew >/dev/null || { echo 'Najprv nainštaluj Homebrew z https://brew.sh'; exit 1; }
 for dep in python@3.12 ffmpeg deno; do

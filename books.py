@@ -75,9 +75,11 @@ def rebuild(root):
             con.execute('CREATE TABLE IF NOT EXISTS notes (category, title, tags, location, body)')
             con.execute('DELETE FROM notes')
             for group in GROUPS:
-                manual = ['# '+group+' · knižné poznámky']
+                manual = ['# '+group+' · poznámky']
                 for file in sorted((root/'Knowledge'/group).glob('book-*.json')):
                     data = json.loads(file.read_text(encoding='utf8'))
+                    if not data['notes']:
+                        continue
                     title, tags = data['title'], ', '.join(data['tags'])
                     manual.append(f'## {title}\n\n{tags}')
                     for note in data['notes']:
