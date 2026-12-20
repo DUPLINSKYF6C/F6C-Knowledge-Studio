@@ -103,49 +103,17 @@ def transcribe_mlx(video):
 
 
 def transcribe(video):
-    apple = sys.platform == 'darwin' and platform.machine() == 'arm64'
-    use_mlx = apple and os.getenv('KS_BACKEND', 'mlx') != 'cpu'
+    if sys.platform != 'darwin' or platform.machine() != 'arm64':
+        raise RuntimeError('Prepis vyžaduje natívny Python na Apple Silicon.')
+    print('MLX Whisper Large v3 · GPU · FP16')
     started = time.monotonic()
-    if use_mlx:
-        print('MLX Whisper Large v3 · GPU · FP16')
-        try:
-            result = transcribe_mlx(video)
-        except Exception as exc:
-            print(f'MLX zlyhalo ({type(exc).__name__}): {exc}')
-            print('Skúšam záložný Faster Whisper Large v3 · CPU')
-            result = transcribe_cpu(video)
-    else:
-        print('Faster Whisper Large v3 · CPU')
-        result = transcribe_cpu(video)
-    elapsed = time.monotonic()-started
-    print('Čas prepisu vrátane prípravy:',stamp(elapsed))
+    try:
+        result = transcribe_mlx(video)
+    except Exception as exc:
+        raise RuntimeError(f'MLX zlyhalo: {exc}') from exc
+    print('Čas prepisu vrátane prípravy:',stamp(time.monotonic()-started))
     return result
 
-
-def transcribe_cpu(video):
-    from faster_whisper import WhisperModel
-    model=WhisperModel('large-v3',download_root=str(SYSTEM/'models'/'whisper'),device='cpu',compute_type='int8')
-    try:
-        segments,info=model.transcribe(str(video),vad_filter=True,task="transcribe")
-    except TypeError as exc:
-        if 'metadata_errors' not in str(exc):
-            raise
-        print('Načítavam zvuk cez FFmpeg…')
-        import numpy as np
-        pcm=subprocess.check_output(['ffmpeg','-nostdin','-v','error','-i',str(video),
-                                     '-map','0:a:0','-ac','1','-ar','16000','-f','f32le','pipe:1'])
-        audio=np.frombuffer(pcm,dtype='<f4').copy()
-        del pcm
-        if not audio.size:
-            raise ValueError('Prázdna zvuková stopa.')
-        segments,info=model.transcribe(audio,vad_filter=True,task="transcribe")
-    progress = Progress('Prepis', getattr(info,'duration',0))
-    result = []
-    for segment in segments:
-        result.append(dict(start=segment.start,end=segment.end,text=segment.text.strip()))
-        progress.update(segment.end)
-    progress.finish()
-    return result,info.language
 
 def export(out,title,url,shots,segments,lang):
     data=dict(title=title,url=url,language=lang,frames=shots,segments=segments)

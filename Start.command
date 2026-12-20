@@ -7,7 +7,7 @@ else
   root="$PWD"
 fi
 system="$root/.system"
-mkdir -p "$root"/{Library/{YouTube,Videos,Documents,Notes,Books,Articles},Knowledge/{General,Photoshop,Blender},Manuals,Exports,Skills} "$system"/{models/whisper,temp,cache,config,logs,database}
+mkdir -p "$root"/{Library/{YouTube,Videos,Documents,Notes,Books,Articles},Knowledge/{General,Photoshop,Blender},Manuals,Exports,Skills} "$system"/{models/mlx,temp,cache,config,logs,database}
 if [[ "$PWD" == "$system/scripts" && ! -e "$root/Start.command" && ! -L "$root/Start.command" ]]; then
   cat > "$root/Start.command" <<'LAUNCH'
 #!/bin/bash
@@ -29,5 +29,10 @@ export PATH="$venv/bin:$PATH"
 if ! cmp -s requirements.txt "$venv/.installed"; then
   "$venv/bin/python" -m pip install -q -r requirements.txt
   cp requirements.txt "$venv/.installed"
+fi
+if [[ "${1:-}" == "--remove-old-whisper" ]]; then
+  "$venv/bin/python" -m pip uninstall -y faster-whisper ctranslate2
+  "$venv/bin/python" cleanup_cpu.py
+  shift
 fi
 exec "$venv/bin/python" -u studio.py "$@"

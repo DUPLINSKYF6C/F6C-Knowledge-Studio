@@ -1,4 +1,4 @@
-# Knowledge Studio · 0.4.1
+# Knowledge Studio · 0.4.1.1
 
 Lokálny prepis videa a obrazové poznámky pre Mac. Bez GPT API.
 
@@ -13,7 +13,7 @@ bash "$HOME/Desktop/Knowledge Studio/.system/scripts/Start.command"
 
 Ďalšie spustenia stačí otvoriť Start.command na ploche v Knowledge Studio. Pre aktualizáciu použi git -C "$HOME/Desktop/Knowledge Studio/.system/scripts" pull --ff-only a spusti znova.
 
-Homebrew doplní Python 3.12, FFmpeg a Deno do svojho prostredia. Skrytý priečinok .system obsahuje scripts (git), .venv (Python knižnice), models/whisper (large-v3, približne 3,09 GB od prvého prepisu), cache a temp. Priečinky logs a config sú pripravené pre ďalší vývoj. Pôvodné dáta v ~/F6C-Knowledge zostanú na mieste.
+Homebrew doplní Python 3.12, FFmpeg a Deno do svojho prostredia. Skrytý priečinok .system obsahuje scripts (git), .venv (Python knižnice), models/mlx (large-v3, približne 3,08 GB od prvého prepisu), cache a temp. Priečinky logs a config sú pripravené pre ďalší vývoj. Pôvodné dáta v ~/F6C-Knowledge zostanú na mieste.
 
 Vlož odkaz na jedno video alebo úplnú cestu k lokálnemu súboru. Použi materiál, ktorý smieš spracovať. Ak YouTube odmietne prístup, použi vlastný súbor.
 
@@ -39,8 +39,8 @@ Pre AI spracovanie môžeš knihu, ktorú smieš zdieľať, vložiť do chatu s 
 
 Knowledge/{General,Blender,Photoshop}/book-*.json sú zdrojové záznamy. Všeobecné témy rozlišuj tagmi. Identický import sa neduplikuje. Pri odlišnom výbere vznikne ďalší záznam. Manuals/*.generated.md a .system/database/books.sqlite sú odvodené súbory. Neupravuj ich ručne. Po úpravách zdrojových záznamov zadaj :rebuild. Skill sa automaticky nevytvára.
 
-Na natívnom Apple Silicon je predvolený MLX Whisper Large v3 FP16 (GPU). Prvý prepis stiahne samostatné váhy do .system/models/mlx (3,08 GB). MLX zobrazuje vlastný priebeh podľa rámcov po načítaní modelu. Čas MLX zahŕňa načítanie, čas úlohy aj sťahovanie a export. Výstup ostáva v pôvodnom jazyku. Pri chybe MLX sa prepis začne odznova cez faster-whisper large-v3 CPU INT8. Na vynútenie CPU spusti KS_BACKEND=cpu bash "$HOME/Desktop/Knowledge Studio/Start.command". Staršie modely sa nemažú.
+Na natívnom Apple Silicon je predvolený MLX Whisper Large v3 FP16 (GPU). Prvý prepis stiahne samostatné váhy do .system/models/mlx (3,08 GB). MLX zobrazuje vlastný priebeh podľa rámcov po načítaní modelu. Čas MLX zahŕňa načítanie, čas úlohy aj sťahovanie a export. Výstup ostáva v pôvodnom jazyku. Pri chybe MLX sa prepis zastaví. Po dokončení rozbehnutých úloh môžeš jednorazovo odstrániť starý CPU model a balíky faster-whisper a ctranslate2 z prostredia aplikácie cez `bash "$HOME/Desktop/Knowledge Studio/.system/scripts/Start.command" --remove-old-whisper`.
 
 ## Opakovanie po chybe
 
-Pri nekompatibilite metadata_errors použije aplikácia FFmpeg na dekódovanie do mono 16 kHz. Po úspešnom stiahnutí čaká video v .system/cache/retry až do úspešného exportu. Ak spracovanie zlyhá, zopakuj rovnaký odkaz. Pri zrušenej úlohe môžeš ručne odstrániť dvojicu .video a .txt pre dané ID. Nespúšťaj rovnaké video súčasne dvakrát. Spúšťač v .system/scripts prijíma aj URL ako argument v úvodzovkách.
+Po úspešnom stiahnutí čaká video v .system/cache/retry až do úspešného exportu. Ak spracovanie zlyhá, zopakuj rovnaký odkaz. Pri zrušenej úlohe môžeš ručne odstrániť dvojicu .video a .txt pre dané ID. Nespúšťaj rovnaké video súčasne dvakrát. Spúšťač v .system/scripts prijíma aj URL ako argument v úvodzovkách.

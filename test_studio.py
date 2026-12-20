@@ -37,22 +37,6 @@ class Studio(unittest.TestCase):
             self.assertFalse(list((root/'.system/temp').iterdir()))
             self.assertTrue(video.exists())
 
-    def test_pyav19(self):
-        import sys, types, numpy as np
-        from unittest.mock import Mock, patch
-        model=Mock()
-        model.transcribe.side_effect=[TypeError("open() got an unexpected keyword argument 'metadata_errors'"),
-                                     ([],types.SimpleNamespace(language='sk'))]
-        module=types.SimpleNamespace(WhisperModel=Mock(return_value=model))
-        with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules,{'faster_whisper':module}):
-            audio=Path(tmp)/'test tone.wav'
-            subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','sine=duration=1','-ac','2',str(audio)],check=True)
-            self.assertEqual(studio.transcribe_cpu(audio),([], 'sk'))
-            arr=model.transcribe.call_args.args[0]
-            self.assertEqual(arr.shape,(16000,))
-            self.assertEqual(arr.dtype,np.float32)
-            self.assertGreater(abs(arr).max(),0)
-
     def test_retry(self):
         from unittest.mock import patch
         def fetch(cmd,cwd,check):
@@ -91,15 +75,29 @@ class Studio(unittest.TestCase):
         hub.snapshot_download.return_value='/cache/large'
         whisper=Mock()
         whisper.transcribe.return_value={'language':'sk','segments':[dict(start=0,end=3,text=' Ahoj ')]}
-        with patch.dict(sys.modules,{'mlx':mlx,'mlx.core':core,'huggingface_hub':hub,'mlx_whisper':whisper}), patch.object(studio.sys,'platform','darwin'), patch.object(studio.platform,'machine',return_value='arm64'), patch.dict(studio.os.environ,KS_BACKEND='mlx'):
+        with patch.dict(sys.modules,{'mlx':mlx,'mlx.core':core,'huggingface_hub':hub,'mlx_whisper':whisper}), patch.object(studio.sys,'platform','darwin'), patch.object(studio.platform,'machine',return_value='arm64'):
             result=studio.transcribe('My video.webm')
             self.assertEqual(result,([dict(start=0,end=3,text='Ahoj')],'sk'))
             core.set_default_device.assert_called_once_with(core.gpu)
             self.assertEqual(hub.snapshot_download.call_args.kwargs['repo_id'],'mlx-community/whisper-large-v3-mlx')
             whisper.transcribe.assert_called_once_with('My video.webm',path_or_hf_repo='/cache/large',fp16=True,task='transcribe',verbose=False)
 
-    def test_fallback(self):
-        from unittest.mock import patch
-        with patch.object(studio.sys,'platform','darwin'), patch.object(studio.platform,'machine',return_value='arm64'), patch.object(studio,'transcribe_mlx',side_effect=ImportError('mock')), patch.object(studio,'transcribe_cpu',return_value=([], 'en')) as cpu, patch.dict(studio.os.environ,KS_BACKEND='mlx'):
-            self.assertEqual(studio.transcribe('sample'),([], 'en'))
-            cpu.assert_called_once_with('sample')
+    def test_cleanup(self):
+        from cleanup_cpu import remove_cpu
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            cache=root/'.system/models/whisper'
+            old=cache/'models--Systran--faster-whisper-large-v3'
+            old.mkdir(parents=True)
+            other=cache/'models--Other'
+            other.mkdir()
+            mlx=cache.parent/'mlx'
+            mlx.mkdir()
+            (old/'link').symlink_to(mlx)
+            self.assertTrue(remove_cpu(root))
+            self.assertFalse(old.exists())
+            self.assertTrue(mlx.exists() and other.exists())
+            self.assertFalse(remove_cpu(root))
+            old.symlink_to(mlx)
+            with self.assertRaises(RuntimeError):
+                remove_cpu(root)
