@@ -21,3 +21,7 @@ Výber podľa README upstreamov. Ide o zdroje pre vývoj. V0.1 priamo používa 
 | [WhisperX](https://github.com/m-bain/whisperX) | Presnejšie časy slov pri problémoch so synchronizáciou. Zvážiť cenu ďalšieho modelu. |
 | [PySceneDetect](https://github.com/Breakthrough/PySceneDetect) | Porovnať detektory strihov. Malé zmeny v paneloch testovať samostatne. |
 | [VideoRAG](https://github.com/HKUDS/VideoRAG) | Neskoršie vyhľadávanie medzi videami. Porovnať s jednoduchým textovým indexom na rovnakých otázkach. |
+
+## Internetový prieskum na požiadanie
+
+Pri vyhľadávaní na internete môžeš použiť [Agent Reach](https://github.com/Panniantong/Agent-Reach) ako príklad výberu zdrojov. Použi dostupné vyhľadávanie, nič kvôli tomu neinštaluj a nepripájaj účty. Uprednostni pôvodný zdroj. Ulož iba nové použiteľné poznatky s URL, dátumom kontroly a prípadne verziou. Rozlíš dokumentáciu od skúseností z diskusií. Pri bežnom lokálnom spracovaní web neotváraj.

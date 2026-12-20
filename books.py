@@ -112,6 +112,14 @@ def store(root, data):
     content = json.dumps(record, ensure_ascii=False, indent=2)
     key = hashlib.sha256(content.encode()).hexdigest()[:24]
     dest = root/'Knowledge'/group/f'book-{key}.json'
+    source_id = data.get('source_id')
+    if source_id is not None:
+        if not isinstance(source_id,str) or not re.fullmatch('[a-f0-9]{64}',source_id):
+            raise ValueError('Neplatný odtlačok zdroja.')
+        dest = root/'Knowledge'/group/f'book-{source_id}.json'
+        content = json.dumps(dict(data,status='selected-unverified'),ensure_ascii=False,indent=2)
+        if dest.exists() and json.loads(dest.read_text(encoding='utf8')) != json.loads(content):
+            raise ValueError(f'Zdroj už má iné poznámky. Pôvodný súbor zostal zachovaný: {dest}')
     if not dest.exists():
         save(dest,content)
     rebuild(root)

@@ -31,3 +31,15 @@ class Inventory(unittest.TestCase):
             source.write_bytes(b'changed')
             self.assertEqual(scan(root)['sources'][0]['state'],'new')
             self.assertEqual(len(list((root/'Exports').iterdir())),3)
+
+    def test_import_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            data=dict(title='Demo',category='Photoshop',tags=[],source_id='a'*64,
+                      notes=[dict(text='Demo',location='01:30',frame={'time':90})])
+            books.store(root,data)
+            dest=root/'Knowledge/Photoshop'/('book-'+data['source_id']+'.json')
+            self.assertEqual(json.loads(dest.read_text())['notes'],data['notes'])
+            with self.assertRaises(ValueError):
+                books.store(root,dict(data,title='Other'))
+            self.assertEqual(json.loads(dest.read_text())['title'],'Demo')

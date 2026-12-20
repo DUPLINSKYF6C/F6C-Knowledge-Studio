@@ -1,5 +1,6 @@
 # Stav v0.5
 
+Import JSON s odtlačkom zachováva zdroj aj metadata. Agent Reach je iba príklad pre prieskum na výslovnú požiadavku. Pôvodný nezmenený AGENTS.md dostane doplnok pri štarte. Testy na Linuxe.
 Kontextové šablóny v context/ patria do hlavného priečinka používateľa. context_scan.py pracuje z koreňa Knowledge Studio. Na Linuxe testovaná inventúra, zmena zdroja, manuál, duplicity exportov a zachovanie lokálneho briefu. Test na macOS čaká.
 FFmpeg používa -fps_mode vfr. Test pokračovania po chybe snímok overuje opätovné použitie prepisu aj videa. Linux FFmpeg 7.1.6, syntetické video, simulované MLX. macOS neoverené.
 Iba MLX bez CPU zálohy. Explicitné odstránenie starej cache cez --remove-old-whisper. Testy na Linuxe s modelovou cache a simuláciou MLX. macOS neoverené.

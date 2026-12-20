@@ -21,6 +21,11 @@ for guide in AGENTS.md BRIEF.md; do
     cp -n "context/$guide" "$root/$guide"
   fi
 done
+if [[ "$PWD" == "$system/scripts" && -f "$root/AGENTS.md" && ! -L "$root/AGENTS.md" ]]; then
+  if cmp -s "$root/AGENTS.md" context/AGENTS.md; then
+    cat context/web.md >> "$root/AGENTS.md"
+  fi
+fi
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 command -v brew >/dev/null || { echo 'Najprv nainštaluj Homebrew z https://brew.sh'; exit 1; }
 for dep in python@3.12 ffmpeg deno; do
