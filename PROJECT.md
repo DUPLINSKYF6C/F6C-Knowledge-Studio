@@ -1,5 +1,6 @@
-# Stav v0.3.1
+# Stav v0.3.2
 
+Priebeh prepisu a snímok podľa časových značiek. Na Linuxe prešlo 9 testov vrátane FFmpeg a simulácie prepisu. Zobrazenie na Macu čaká na overenie.
 Oprava PyAV 19 a opakovanie stiahnutého videa. Na Linuxe prešlo 8 testov vrátane FFmpeg so syntetickým zvukom a simulovaným Whisperom. Reálny prepis na Macu čaká na overenie.
 Knihy spracúva books.py. Overené na Linuxe je 6 testov vrátane textového PDF, EPUB, zachovania originálu, výberu, zrušenia a importu JSON. Skutočný model large-v3 a macOS ostávajú na otestovanie. Výber je heuristický. Pre AI poznámky pozri docs/book-notes.md.
 

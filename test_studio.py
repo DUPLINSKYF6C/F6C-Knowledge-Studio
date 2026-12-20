@@ -65,3 +65,18 @@ class Studio(unittest.TestCase):
             studio.main(url)
             self.assertEqual(dl.call_count,1)
             self.assertFalse(list((studio.SYSTEM/'cache/retry').iterdir()))
+
+    def test_progress(self):
+        import io
+        from contextlib import redirect_stdout
+        stream=io.StringIO()
+        with redirect_stdout(stream):
+            bar=studio.Progress('Prepis',120)
+            bar.update(60)
+            bar.update(120)
+            self.assertNotIn('100%',stream.getvalue())
+            bar.finish()
+        output=stream.getvalue()
+        self.assertIn('50%  00:01:00 / 00:02:00',output)
+        self.assertIn('100%',output)
+        self.assertEqual(output.count('\n'),1)

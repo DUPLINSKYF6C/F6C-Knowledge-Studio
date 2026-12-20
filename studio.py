@@ -1,4 +1,5 @@
 """Knowledge Studio • local video notes."""
+from collections import deque
 import os, json, re, subprocess, tempfile, shutil, sys
 from pathlib import Path
 from html import escape
@@ -26,22 +27,57 @@ def stamp(t):
     n=int(t)
     return f'{n//3600:02}:{n//60%60:02}:{n%60:02}'
 
+class Progress:
+    """One terminal line. Percentages follow media timestamps."""
+    def __init__(self, label, total):
+        self.label = label
+        self.total = total or 0
+        self.current = 0
+        self.width = min(30, max(5, shutil.get_terminal_size().columns - 42))
+        self.update(0)
+
+    def update(self, seconds, done=False):
+        self.current = max(self.current, seconds)
+        if self.total > 0:
+            percent = 100 if done else min(99, int(100*self.current/self.total))
+            clock = stamp(self.total if done else self.current)+' / '+stamp(self.total)
+        else:
+            percent = 100 if done else 0
+            clock = stamp(self.current)
+        n = self.width*percent//100
+        bar = '█'*n + '░'*(self.width-n)
+        value = f'{percent:3}%' if self.total or done else '  — '
+        print(f'\r{self.label} {bar} {value}  {clock}', end='\n' if done else '', flush=True)
+
+    def finish(self):
+        self.update(self.current, done=True)
+
+
 def frames(video,out):
     folder=out/'screenshots'
     folder.mkdir()
     # Limit cuts to one per four seconds, with a periodic fallback.
     filt="setpts=PTS-STARTPTS,select='isnan(prev_selected_t)+gte(t-prev_selected_t,25)+gt(scene,0.22)*gte(t-prev_selected_t,4)',showinfo"
     cmd=['ffmpeg','-nostdin','-hide_banner','-nostats','-i',str(video),'-map','0:v:0','-vf',filt,'-vsync','vfr','-q:v','3',str(folder/'%06d.jpg')]
-    with tempfile.TemporaryFile(mode='w+') as log:
-        proc=subprocess.run(cmd,stderr=log)
-        log.seek(0)
-        times=[float(m[1]) for line in log if 'Parsed_showinfo' in line and (m:=re.search(r'pts_time:\s*([0-9.eE+-]+)',line))]
-        if proc.returncode:
-            log.seek(0)
-            raise RuntimeError(log.read()[-600:])
+    times, tail = [], deque(maxlen=12)
+    total = 0
+    progress = None
+    with subprocess.Popen(cmd, stderr=subprocess.PIPE, text=True, errors='replace') as proc:
+        for line in proc.stderr:
+            tail.append(line)
+            if not total and (m := re.search(r'Duration: (\d+):(\d+):([\d.]+)',line)):
+                total = int(m[1])*3600 + int(m[2])*60 + float(m[3])
+            if 'Parsed_showinfo' in line and (m := re.search(r'pts_time:\s*([0-9.eE+-]+)',line)):
+                times.append(float(m[1]))
+                if progress is None:
+                    progress = Progress('Snímky', total)
+                progress.update(times[-1])
+    if proc.returncode:
+        raise RuntimeError(''.join(tail)[-600:])
     files=sorted(folder.glob('*.jpg'))
     if not files or len(files)!=len(times):
         raise RuntimeError('Nepodarilo sa overiť časy snímok.')
+    progress.finish()
     return [dict(time=t,file=p.relative_to(out).as_posix()) for t,p in zip(times,files)]
 
 def transcribe(video):
@@ -61,7 +97,13 @@ def transcribe(video):
         if not audio.size:
             raise ValueError('Prázdna zvuková stopa.')
         segments,info=model.transcribe(audio,vad_filter=True,task="transcribe")
-    return [dict(start=s.start,end=s.end,text=s.text.strip()) for s in segments],info.language
+    progress = Progress('Prepis', getattr(info,'duration',0))
+    result = []
+    for segment in segments:
+        result.append(dict(start=segment.start,end=segment.end,text=segment.text.strip()))
+        progress.update(segment.end)
+    progress.finish()
+    return result,info.language
 
 def export(out,title,url,shots,segments,lang):
     data=dict(title=title,url=url,language=lang,frames=shots,segments=segments)
