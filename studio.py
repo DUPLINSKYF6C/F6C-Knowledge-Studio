@@ -59,7 +59,7 @@ def frames(video,out):
     folder.mkdir()
     # Limit cuts to one per four seconds, with a periodic fallback.
     filt="setpts=PTS-STARTPTS,select='isnan(prev_selected_t)+gte(t-prev_selected_t,25)+gt(scene,0.22)*gte(t-prev_selected_t,4)',showinfo"
-    cmd=['ffmpeg','-nostdin','-hide_banner','-nostats','-i',str(video),'-map','0:v:0','-vf',filt,'-vsync','vfr','-q:v','3',str(folder/'%06d.jpg')]
+    cmd=['ffmpeg','-nostdin','-hide_banner','-nostats','-i',str(video),'-map','0:v:0','-vf',filt,'-fps_mode','vfr','-q:v','3',str(folder/'%06d.jpg')]
     times, tail = [], deque(maxlen=12)
     total = 0
     progress = None
@@ -165,14 +165,30 @@ def main(value):
         else:
             video=Path(value).expanduser().resolve(strict=True)
             title=video.stem
-        print('2/3  Prepisujem zvuk lokálne cez Whisper…')
-        segments,lang=transcribe(video)
+        import hashlib
+        stat = video.stat()
+        identity = json.dumps([str(video), stat.st_size, stat.st_mtime_ns, MLX_MODEL])
+        checkpoints = SYSTEM/'cache'/'transcripts'
+        checkpoints.mkdir(parents=True, exist_ok=True)
+        checkpoint = checkpoints/(hashlib.sha256(identity.encode()).hexdigest()+'.json')
+        if checkpoint.is_file():
+            print('2/3  Používam uložený prepis…')
+            record = json.loads(checkpoint.read_text(encoding='utf8'))
+            segments, lang = record['segments'], record['language']
+        else:
+            print('2/3  Prepisujem zvuk lokálne cez Whisper…')
+            segments,lang=transcribe(video)
+            with tempfile.NamedTemporaryFile(mode='w', encoding='utf8', dir=checkpoints, delete=False) as f:
+                json.dump(dict(segments=segments,language=lang),f,ensure_ascii=False)
+            os.replace(f.name, checkpoint)
+        print('Uložený prepis do dokončenia exportu:', checkpoint)
         if not segments:
             print('Nenašla sa reč. Prepis bude prázdny.')
         print('3/3  Vyberám snímky a vytváram časovú os…')
         out=Path(tempfile.mkdtemp(prefix=re.sub(r'[^\w-]+','_',title)[:55]+'-',dir=root))
         archive=export(out,title,url,frames(video,out),segments,lang)
         print('ZIP:', shutil.move(archive,ROOT/'Exports'/Path(archive).name))
+        checkpoint.unlink(missing_ok=True)
         if url:
             saved.unlink(missing_ok=True)
             (cache/(key+'.txt')).unlink(missing_ok=True)

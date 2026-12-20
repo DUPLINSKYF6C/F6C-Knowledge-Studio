@@ -101,3 +101,26 @@ class Studio(unittest.TestCase):
             old.symlink_to(mlx)
             with self.assertRaises(RuntimeError):
                 remove_cpu(root)
+
+    def test_resume_after_frame_error(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/'Knowledge Studio'
+            system=root/'.system'
+            cache=system/'cache/retry'
+            cache.mkdir(parents=True)
+            video=cache/'2t8KKZ2pU4A.video'
+            video.write_bytes(b'webm')
+            video.with_suffix('.txt').write_text('Demo')
+            url='https://youtu.be/2t8KKZ2pU4A'
+            lines=[dict(start=0,end=2,text='Pôvodný prepis')]
+            with patch.object(studio,'ROOT',root), patch.object(studio,'SYSTEM',system), patch.object(studio.sys,'platform','test'), patch.object(studio,'transcribe',return_value=(lines,'sk')) as model, patch.object(studio,'frames',side_effect=[RuntimeError('ffmpeg failed'),[]]):
+                with self.assertRaises(RuntimeError):
+                    studio.main(url)
+                self.assertTrue(video.is_file())
+                self.assertEqual(len(list((system/'cache/transcripts').glob('*.json'))),1)
+                studio.main(url)
+                model.assert_called_once_with(video)
+                self.assertFalse(video.exists())
+                self.assertFalse(list((system/'cache/transcripts').iterdir()))
+                self.assertIn('Pôvodný prepis',next(root.rglob('transcript.txt')).read_text())

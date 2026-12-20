@@ -1,5 +1,6 @@
-# Stav v0.4.1
+# Stav v0.4.2
 
+FFmpeg používa -fps_mode vfr. Test pokračovania po chybe snímok overuje opätovné použitie prepisu aj videa. Linux FFmpeg 7.1.6, syntetické video, simulované MLX. macOS neoverené.
 Iba MLX bez CPU zálohy. Explicitné odstránenie starej cache cez --remove-old-whisper. Testy na Linuxe s modelovou cache a simuláciou MLX. macOS neoverené.
 Apple Silicon používa mlx-whisper 0.4.3 s modelom mlx-community/whisper-large-v3-mlx. Na Linuxe prešlo 11 testov vrátane simulácie MLX a návratu na CPU. Overiť inštaláciu na Macu, čas druhého behu a zhodu odborných výrazov. MLX má vlastný priebeh a odlišné dekódovanie oproti CPU.
 Priebeh prepisu a snímok podľa časových značiek. Na Linuxe prešlo 9 testov vrátane FFmpeg a simulácie prepisu. Zobrazenie na Macu čaká na overenie.

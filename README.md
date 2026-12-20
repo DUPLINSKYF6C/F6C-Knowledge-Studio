@@ -44,3 +44,5 @@ Na natívnom Apple Silicon je predvolený MLX Whisper Large v3 FP16 (GPU). Prvý
 ## Opakovanie po chybe
 
 Po úspešnom stiahnutí čaká video v .system/cache/retry až do úspešného exportu. Ak spracovanie zlyhá, zopakuj rovnaký odkaz. Pri zrušenej úlohe môžeš ručne odstrániť dvojicu .video a .txt pre dané ID. Nespúšťaj rovnaké video súčasne dvakrát. Spúšťač v .system/scripts prijíma aj URL ako argument v úvodzovkách.
+
+Od v0.4.2 sa hotový prepis uloží pred výberom snímok do .system/cache/transcripts. Pri zlyhaní výberu alebo exportu spusti rovnaký odkaz alebo nezmenený súbor znova. Po úspešnom exporte sa dočasný prepis odstráni. Staršie neuložené prepisy nemožno obnoviť.
