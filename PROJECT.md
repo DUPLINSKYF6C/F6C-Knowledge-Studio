@@ -1,5 +1,6 @@
-# Stav v0.3.2
+# Stav v0.4
 
+Apple Silicon používa mlx-whisper 0.4.3 s modelom mlx-community/whisper-large-v3-mlx. Na Linuxe prešlo 11 testov vrátane simulácie MLX a návratu na CPU. Overiť inštaláciu na Macu, čas druhého behu a zhodu odborných výrazov. MLX má vlastný priebeh a odlišné dekódovanie oproti CPU.
 Priebeh prepisu a snímok podľa časových značiek. Na Linuxe prešlo 9 testov vrátane FFmpeg a simulácie prepisu. Zobrazenie na Macu čaká na overenie.
 Oprava PyAV 19 a opakovanie stiahnutého videa. Na Linuxe prešlo 8 testov vrátane FFmpeg so syntetickým zvukom a simulovaným Whisperom. Reálny prepis na Macu čaká na overenie.
 Knihy spracúva books.py. Overené na Linuxe je 6 testov vrátane textového PDF, EPUB, zachovania originálu, výberu, zrušenia a importu JSON. Skutočný model large-v3 a macOS ostávajú na otestovanie. Výber je heuristický. Pre AI poznámky pozri docs/book-notes.md.

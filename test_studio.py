@@ -47,7 +47,7 @@ class Studio(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.dict(sys.modules,{'faster_whisper':module}):
             audio=Path(tmp)/'test tone.wav'
             subprocess.run(['ffmpeg','-v','error','-f','lavfi','-i','sine=duration=1','-ac','2',str(audio)],check=True)
-            self.assertEqual(studio.transcribe(audio),([], 'sk'))
+            self.assertEqual(studio.transcribe_cpu(audio),([], 'sk'))
             arr=model.transcribe.call_args.args[0]
             self.assertEqual(arr.shape,(16000,))
             self.assertEqual(arr.dtype,np.float32)
@@ -80,3 +80,26 @@ class Studio(unittest.TestCase):
         self.assertIn('50%  00:01:00 / 00:02:00',output)
         self.assertIn('100%',output)
         self.assertEqual(output.count('\n'),1)
+
+    def test_mlx(self):
+        import sys, types
+        from unittest.mock import patch, Mock
+        core=Mock()
+        mlx=types.ModuleType('mlx')
+        mlx.core=core
+        hub=Mock()
+        hub.snapshot_download.return_value='/cache/large'
+        whisper=Mock()
+        whisper.transcribe.return_value={'language':'sk','segments':[dict(start=0,end=3,text=' Ahoj ')]}
+        with patch.dict(sys.modules,{'mlx':mlx,'mlx.core':core,'huggingface_hub':hub,'mlx_whisper':whisper}), patch.object(studio.sys,'platform','darwin'), patch.object(studio.platform,'machine',return_value='arm64'), patch.dict(studio.os.environ,KS_BACKEND='mlx'):
+            result=studio.transcribe('My video.webm')
+            self.assertEqual(result,([dict(start=0,end=3,text='Ahoj')],'sk'))
+            core.set_default_device.assert_called_once_with(core.gpu)
+            self.assertEqual(hub.snapshot_download.call_args.kwargs['repo_id'],'mlx-community/whisper-large-v3-mlx')
+            whisper.transcribe.assert_called_once_with('My video.webm',path_or_hf_repo='/cache/large',fp16=True,task='transcribe',verbose=False)
+
+    def test_fallback(self):
+        from unittest.mock import patch
+        with patch.object(studio.sys,'platform','darwin'), patch.object(studio.platform,'machine',return_value='arm64'), patch.object(studio,'transcribe_mlx',side_effect=ImportError('mock')), patch.object(studio,'transcribe_cpu',return_value=([], 'en')) as cpu, patch.dict(studio.os.environ,KS_BACKEND='mlx'):
+            self.assertEqual(studio.transcribe('sample'),([], 'en'))
+            cpu.assert_called_once_with('sample')

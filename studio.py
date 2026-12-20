@@ -1,5 +1,6 @@
 """Knowledge Studio • local video notes."""
 from collections import deque
+import platform, time
 import os, json, re, subprocess, tempfile, shutil, sys
 from pathlib import Path
 from html import escape
@@ -80,7 +81,48 @@ def frames(video,out):
     progress.finish()
     return [dict(time=t,file=p.relative_to(out).as_posix()) for t,p in zip(times,files)]
 
+MLX_MODEL = 'mlx-community/whisper-large-v3-mlx'
+
+
+def transcribe_mlx(video):
+    import mlx.core as mx
+    import mlx_whisper
+    from huggingface_hub import snapshot_download
+    mx.set_default_device(mx.gpu)
+    model = snapshot_download(repo_id=MLX_MODEL,
+                              cache_dir=str(SYSTEM/'models'/'mlx'),
+                              allow_patterns=['config.json', 'weights.npz'])
+    started = time.monotonic()
+    # verbose=False enables the native frame progress bar without splitting audio.
+    raw = mlx_whisper.transcribe(str(video), path_or_hf_repo=str(model),
+                                 fp16=True, task='transcribe', verbose=False)
+    segments = [dict(start=s['start'], end=s['end'], text=s['text'].strip())
+                for s in raw['segments']]
+    print('MLX vrátane načítania modelu bez sťahovania:', stamp(time.monotonic()-started))
+    return segments, raw['language']
+
+
 def transcribe(video):
+    apple = sys.platform == 'darwin' and platform.machine() == 'arm64'
+    use_mlx = apple and os.getenv('KS_BACKEND', 'mlx') != 'cpu'
+    started = time.monotonic()
+    if use_mlx:
+        print('MLX Whisper Large v3 · GPU · FP16')
+        try:
+            result = transcribe_mlx(video)
+        except Exception as exc:
+            print(f'MLX zlyhalo ({type(exc).__name__}): {exc}')
+            print('Skúšam záložný Faster Whisper Large v3 · CPU')
+            result = transcribe_cpu(video)
+    else:
+        print('Faster Whisper Large v3 · CPU')
+        result = transcribe_cpu(video)
+    elapsed = time.monotonic()-started
+    print('Čas prepisu vrátane prípravy:',stamp(elapsed))
+    return result
+
+
+def transcribe_cpu(video):
     from faster_whisper import WhisperModel
     model=WhisperModel('large-v3',download_root=str(SYSTEM/'models'/'whisper'),device='cpu',compute_type='int8')
     try:
@@ -127,6 +169,7 @@ def export(out,title,url,shots,segments,lang):
     return shutil.make_archive(str(out),'zip',out)
 
 def main(value):
+    job_started = time.monotonic()
     root=ROOT/'Library'/('YouTube' if value.startswith(('https://','http://')) else 'Videos')
     (ROOT/'Exports').mkdir(parents=True,exist_ok=True)
     (SYSTEM/'temp').mkdir(parents=True,exist_ok=True)
@@ -166,6 +209,7 @@ def main(value):
             saved.unlink(missing_ok=True)
             (cache/(key+'.txt')).unlink(missing_ok=True)
         print('Výstup:',out)
+        print('Celkový čas spracovania:',stamp(time.monotonic()-job_started))
         if sys.platform=='darwin':
             subprocess.run(['open',str(out/'index.html')])
 

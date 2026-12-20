@@ -1,4 +1,4 @@
-# Knowledge Studio · 0.3.1
+# Knowledge Studio · 0.4.1
 
 Lokálny prepis videa a obrazové poznámky pre Mac. Bez GPT API.
 
@@ -21,7 +21,7 @@ Vlož odkaz na jedno video alebo úplnú cestu k lokálnemu súboru. Použi mate
 - Library/Documents, Library/Notes a Skills sú pripravené na neskoršie použitie.
 - Exports obsahuje ZIP bez originálu. Pred zdieľaním skontroluj citlivé údaje.
 
-Video z YouTube je dočasné. Lokálny originál sa nemení. Spracúva sa celé video od začiatku aj pri odkaze s časom. Whisper na CPU automaticky rozpoznáva jazyk. Prepis môže obsahovať chyby. Snímky sa vyberajú pri výraznom strihu po minimálne 4 sekundách alebo približne každých 25 sekúnd. Jemné zmeny nastavení môžu chýbať. Segmenty patria k snímke podľa začiatku reči.
+Video z YouTube je dočasné. Lokálny originál sa nemení. Spracúva sa celé video od začiatku aj pri odkaze s časom. Whisper automaticky rozpoznáva jazyk. Prepis môže obsahovať chyby. Snímky sa vyberajú pri výraznom strihu po minimálne 4 sekundách alebo približne každých 25 sekúnd. Jemné zmeny nastavení môžu chýbať. Segmenty patria k snímke podľa začiatku reči.
 
 ## Vývoj
 
@@ -39,7 +39,7 @@ Pre AI spracovanie môžeš knihu, ktorú smieš zdieľať, vložiť do chatu s 
 
 Knowledge/{General,Blender,Photoshop}/book-*.json sú zdrojové záznamy. Všeobecné témy rozlišuj tagmi. Identický import sa neduplikuje. Pri odlišnom výbere vznikne ďalší záznam. Manuals/*.generated.md a .system/database/books.sqlite sú odvodené súbory. Neupravuj ich ručne. Po úpravách zdrojových záznamov zadaj :rebuild. Skill sa automaticky nevytvára.
 
-Videá používajú faster-whisper large-v3, CPU int8, prepis v pôvodnom jazyku. Starý model small sa nemaže.
+Na natívnom Apple Silicon je predvolený MLX Whisper Large v3 FP16 (GPU). Prvý prepis stiahne samostatné váhy do .system/models/mlx (3,08 GB). MLX zobrazuje vlastný priebeh podľa rámcov po načítaní modelu. Čas MLX zahŕňa načítanie, čas úlohy aj sťahovanie a export. Výstup ostáva v pôvodnom jazyku. Pri chybe MLX sa prepis začne odznova cez faster-whisper large-v3 CPU INT8. Na vynútenie CPU spusti KS_BACKEND=cpu bash "$HOME/Desktop/Knowledge Studio/Start.command". Staršie modely sa nemažú.
 
 ## Opakovanie po chybe
 
