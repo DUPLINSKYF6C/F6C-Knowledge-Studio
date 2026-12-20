@@ -1,5 +1,6 @@
-# Stav v0.5
+# Stav v0.6
 
+Stav techník v techniques.py, :review a :rebuild. Oddelené JSON v Knowledge/Reviews, index techniques a manuály. Linux: testy starých zdrojov, verzií a explicitného schvaľovania. macOS zatiaľ neoverené.
 Import JSON s odtlačkom zachováva zdroj aj metadata. Agent Reach je iba príklad pre prieskum na výslovnú požiadavku. Pôvodný nezmenený AGENTS.md dostane doplnok pri štarte. Testy na Linuxe.
 Kontextové šablóny v context/ patria do hlavného priečinka používateľa. context_scan.py pracuje z koreňa Knowledge Studio. Na Linuxe testovaná inventúra, zmena zdroja, manuál, duplicity exportov a zachovanie lokálneho briefu. Test na macOS čaká.
 FFmpeg používa -fps_mode vfr. Test pokračovania po chybe snímok overuje opätovné použitie prepisu aj videa. Linux FFmpeg 7.1.6, syntetické video, simulované MLX. macOS neoverené.

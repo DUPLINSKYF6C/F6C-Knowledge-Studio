@@ -1,4 +1,5 @@
 """Local book notes. Raw page text stays in memory."""
+import techniques
 import hashlib
 import json
 import os
@@ -74,6 +75,7 @@ def rebuild(root):
         with con:
             con.execute('CREATE TABLE IF NOT EXISTS notes (category, title, tags, location, body)')
             con.execute('DELETE FROM notes')
+            techniques.prepare(con)
             for group in GROUPS:
                 manual = ['# '+group+' · poznámky']
                 for file in sorted((root/'Knowledge'/group).glob('book-*.json')):
@@ -84,7 +86,8 @@ def rebuild(root):
                     manual.append(f'## {title}\n\n{tags}')
                     for note in data['notes']:
                         loc, body = note['location'], note['text']
-                        manual.append(f'- {body} ({loc})')
+                        details = techniques.index(con,root,file,note,title)
+                        manual.append(f'- **{details}** — {body} ({loc})')
                         con.execute('INSERT INTO notes VALUES (?,?,?,?,?)',(group,title,tags,loc,body))
                 if len(manual)>1 or (root/'Manuals'/f'{group}.generated.md').exists():
                     save(root/'Manuals'/f'{group}.generated.md', '\n\n'.join(manual)+'\n')

@@ -1,4 +1,4 @@
-# Knowledge Studio · 0.5
+# Knowledge Studio · 0.6
 
 Lokálny prepis videa a obrazové poznámky pre Mac. Bez GPT API.
 
@@ -50,3 +50,19 @@ Od v0.4.2 sa hotový prepis uloží pred výberom snímok do .system/cache/trans
 ## Kontext pre lokálneho AI agenta
 
 Pri štarte z .system/scripts sa do hlavného priečinka pridajú AGENTS.md a BRIEF.md. Existujúce súbory ostanú zachované. Aktuálne šablóny sú v context/. Agentovi s prístupom k hlavnému priečinku zadaj „Prečítaj AGENTS.md a BRIEF.md a spracuj nové materiály.“ Výber významných poznatkov vyžaduje agenta. Samotný sken je lokálny a iba číta súbory. Staršie záznamy bez odtlačku vyžadujú prvé ručné porovnanie. Knihy otvorené mimo Library sa nekopírujú.
+
+## 0.6 · Hodnotenie jednotlivých techník
+
+Otvor Start.command a namiesto odkazu zadaj `:review`. Vyber číslo poznámky a zadaj názov nového stavu. Enter bez výberu ukončí kontrolu. Každé spustenie spracuje jednu zmenu a obnoví manuály aj SQLite.
+
+- **Extracted** je predvolený stav aj pre staršie poznámky bez hodnotenia.
+- **Reviewed** znamená obsahovú kontrolu. Zadaj náročnosť easy, medium alebo hard, verziu, automatizovateľnosť a súvisiace techniky. Neznámu hodnotu môžeš vynechať.
+- **Tested** vyžaduje zápis výsledku praktického testu. Uloží sa verzia a dátum. Neúspešný test zapíš pri Rejected.
+- **Approved** je samostatné rozhodnutie po teste. Vyžaduje potvrdenie SCHVALUJEM.
+- **Rejected** a **Deprecated** vyžadujú dôvod. Cez Reviewed sa môžeš vrátiť k novému testu. Aj Approved možno vrátiť na kontrolu alebo vyradiť.
+
+Príklad: skontroluj maskovanie vlasov, označ Reviewed, otestuj na vzorke a cez :review zapíš Tested s výsledkom. Až po vizuálnej kontrole rozhodni o Approved.
+
+Zdrojové book-*.json zostanú nedotknuté. Knowledge/Reviews/<id>.json sa vytvorí pri prvej zmene. Zálohuj aj tento priečinok. ID je odvodené z kategórie, názvu zdrojového súboru, umiestnenia a textu poznámky. Presun alebo zmena obsahu preto vracia techniku do Extracted. Poradie v zozname nie je súčasťou ID. Pri zmene verzie sa last_verified vynuluje, história zostane.
+
+Príkaz :rebuild obnoví manuály a tabuľku techniques. Pôvodná tabuľka notes ostáva kompatibilná. Vlastné úpravy AGENTS.md ostanú zachované, pri vlastnej verzii si môžeš doplniť pokyny z context/reviews.md. Aktualizácia nezavádza spojenie s inými aplikáciami.

@@ -200,6 +200,9 @@ def main(value):
 def dispatch(value):
     import shlex
     import books
+    if value == ':review':
+        import techniques
+        return techniques.review(ROOT)
     if value == ':rebuild':
         return books.rebuild(ROOT)
     if value.startswith(('https://','http://')):
@@ -220,6 +223,6 @@ def dispatch(value):
 
 if __name__=='__main__':
     try:
-        dispatch(sys.argv[1] if len(sys.argv)>1 else input('YouTube odkaz alebo pretiahni video, PDF, EPUB či JSON: ').strip())
+        dispatch(sys.argv[1] if len(sys.argv)>1 else input('YouTube odkaz alebo pretiahni video, PDF, EPUB, JSON alebo zadaj :review: ').strip())
     except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
         sys.exit(f'Spracovanie zlyhalo: {exc}')

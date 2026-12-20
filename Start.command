@@ -7,7 +7,7 @@ else
   root="$PWD"
 fi
 system="$root/.system"
-mkdir -p "$root"/{Library/{YouTube,Videos,Documents,Notes,Books,Articles},Knowledge/{General,Photoshop,Blender},Manuals,Exports,Skills} "$system"/{models/mlx,temp,cache,config,logs,database}
+mkdir -p "$root"/{Library/{YouTube,Videos,Documents,Notes,Books,Articles},Knowledge/{General,Photoshop,Blender,Reviews},Manuals,Exports,Skills} "$system"/{models/mlx,temp,cache,config,logs,database}
 if [[ "$PWD" == "$system/scripts" && ! -e "$root/Start.command" && ! -L "$root/Start.command" ]]; then
   cat > "$root/Start.command" <<'LAUNCH'
 #!/bin/bash
@@ -24,6 +24,9 @@ done
 if [[ "$PWD" == "$system/scripts" && -f "$root/AGENTS.md" && ! -L "$root/AGENTS.md" ]]; then
   if cmp -s "$root/AGENTS.md" context/AGENTS.md; then
     cat context/web.md >> "$root/AGENTS.md"
+  fi
+  if cat context/AGENTS.md context/web.md | cmp -s - "$root/AGENTS.md"; then
+    cat context/reviews.md >> "$root/AGENTS.md"
   fi
 fi
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
