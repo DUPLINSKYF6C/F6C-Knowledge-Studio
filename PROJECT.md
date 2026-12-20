@@ -1,4 +1,7 @@
-# Stav v0.1
+# Stav v0.2
+
+Inštalácia na plochu podľa README uchováva git v .system/scripts. Dáta sú mimo repa. Na Linuxe overené tri testy vrátane exportu s medzerou v ceste, spúšťač so simulovaným Homebrew a Pythonom. Skutočná inštalácia na macOS, YouTube a Whisper čakajú na overenie.
+
 
 Vstup je jedno video. studio.py rieši URL, lokálny prepis, FFmpeg a export. Výstupom je lokálny priečinok a ZIP. Spúšťač pre macOS používa Homebrew. Trvalý vyhľadávací index ani generovanie skillov zatiaľ nie sú súčasťou aplikácie.
 

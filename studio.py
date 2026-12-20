@@ -1,8 +1,11 @@
-"""F6C Knowledge Studio • local video notes."""
-import json, re, subprocess, tempfile, shutil, sys
+"""Knowledge Studio • local video notes."""
+import os, json, re, subprocess, tempfile, shutil, sys
 from pathlib import Path
 from html import escape
 from urllib.parse import urlsplit, parse_qs
+
+ROOT = Path(os.environ.get("KNOWLEDGE_ROOT", Path(__file__).resolve().parent))
+SYSTEM = ROOT / ".system"
 
 def youtube(value):
     u = urlsplit(value)
@@ -43,7 +46,7 @@ def frames(video,out):
 
 def transcribe(video):
     from faster_whisper import WhisperModel
-    model=WhisperModel('small',device='cpu',compute_type='int8')
+    model=WhisperModel('small',download_root=str(SYSTEM/'models'/'whisper'),device='cpu',compute_type='int8')
     segments,info=model.transcribe(str(video),vad_filter=True)
     return [dict(start=s.start,end=s.end,text=s.text.strip()) for s in segments],info.language
 
@@ -52,7 +55,7 @@ def export(out,title,url,shots,segments,lang):
     (out/'timeline.json').write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf8')
     (out/'transcript.txt').write_text(''.join(f"[{stamp(s['start'])}] {s['text']}\n" for s in segments),encoding='utf8')
     html=['''<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-    <title>F6C • Knowledge Studio</title><style>body{margin:5vw auto;padding:0 5%;max-width:1180px;background:#10151d;color:#eef3ff;font:18px/1.6 system-ui}small,a,b{color:#82dfce}article{display:grid;grid-template-columns:55% 1fr;gap:4%;border-top:1px solid #354050;padding:2em 0}img{width:100%;border-radius:8px}p{margin:0 0 .7em} @media(max-width:760px){article{display:block}}</style><small>F6C　 /　 KNOWLEDGE STUDIO</small>''',f'<h1>{escape(title)}</h1>']
+    <title>Knowledge Studio</title><style>body{margin:5vw auto;padding:0 5%;max-width:1180px;background:#10151d;color:#eef3ff;font:18px/1.6 system-ui}small,a,b{color:#82dfce}article{display:grid;grid-template-columns:55% 1fr;gap:4%;border-top:1px solid #354050;padding:2em 0}img{width:100%;border-radius:8px}p{margin:0 0 .7em} @media(max-width:760px){article{display:block}}</style><small>KNOWLEDGE STUDIO</small>''',f'<h1>{escape(title)}</h1>']
     i=0
     for j,shot in enumerate(shots):
         t=shot['time']
@@ -66,12 +69,14 @@ def export(out,title,url,shots,segments,lang):
             i+=1
         html.append('</div></article>')
     (out/'index.html').write_text(''.join(html),encoding='utf8')
-    shutil.make_archive(str(out),'zip',out)
+    return shutil.make_archive(str(out),'zip',out)
 
 def main(value):
-    root=Path.home()/'F6C-Knowledge'
-    root.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
+    root=ROOT/'Library'/('YouTube' if value.startswith(('https://','http://')) else 'Videos')
+    (ROOT/'Exports').mkdir(parents=True,exist_ok=True)
+    (SYSTEM/'temp').mkdir(parents=True,exist_ok=True)
+    root.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=SYSTEM/"temp") as tmp:
         url=None
         if value.startswith(('https://','http://')):
             url=youtube(value)
@@ -89,7 +94,8 @@ def main(value):
             print('Nenašla sa reč. Prepis bude prázdny.')
         print('3/3  Vyberám snímky a vytváram časovú os…')
         out=Path(tempfile.mkdtemp(prefix=re.sub(r'[^\w-]+','_',title)[:55]+'-',dir=root))
-        export(out,title,url,frames(video,out),segments,lang)
+        archive=export(out,title,url,frames(video,out),segments,lang)
+        print('ZIP:', shutil.move(archive,ROOT/'Exports'/Path(archive).name))
         print('Výstup:',out)
         if sys.platform=='darwin':
             subprocess.run(['open',str(out/'index.html')])

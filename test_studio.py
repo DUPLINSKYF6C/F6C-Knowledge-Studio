@@ -23,3 +23,16 @@ class Studio(unittest.TestCase):
                 self.assertIsNone(z.testzip())
                 self.assertNotIn('demo.mp4',z.namelist())
                 self.assertIn('screenshots/000002.jpg',z.namelist())
+
+    def test_desktop(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/'Knowledge Studio'
+            video=Path(tmp)/'local clip.mp4'
+            video.touch()
+            with patch.object(studio,'ROOT',root), patch.object(studio,'SYSTEM',root/'.system'), patch.object(studio,'transcribe',return_value=([], 'sk')), patch.object(studio,'frames',return_value=[]), patch.object(studio.sys,'platform','test'):
+                studio.main(str(video))
+            self.assertEqual(len(list((root/'Exports').glob('*.zip'))),1)
+            self.assertEqual(len(list((root/'Library/Videos').glob('*/index.html'))),1)
+            self.assertFalse(list((root/'.system/temp').iterdir()))
+            self.assertTrue(video.exists())

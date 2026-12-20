@@ -1,12 +1,33 @@
 #!/bin/bash
-set -e
+set -eu
 cd "$(dirname "$0")"
+if [[ "$PWD" == */.system/scripts ]]; then
+  root="$(cd ../.. && pwd)"
+else
+  root="$PWD"
+fi
+system="$root/.system"
+mkdir -p "$root"/{Library/{YouTube,Videos,Documents,Notes},Exports,Skills} "$system"/{models/whisper,temp,cache,config,logs,database}
+if [[ "$PWD" == "$system/scripts" && ! -e "$root/Start.command" && ! -L "$root/Start.command" ]]; then
+  cat > "$root/Start.command" <<'LAUNCH'
+#!/bin/bash
+cd "$(dirname "$0")" || exit 1
+exec /bin/bash .system/scripts/Start.command
+LAUNCH
+  chmod +x "$root/Start.command"
+fi
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 command -v brew >/dev/null || { echo 'Najprv nainštaluj Homebrew z https://brew.sh'; exit 1; }
 for dep in python@3.12 ffmpeg deno; do
   brew list --versions "$dep" >/dev/null || brew install "$dep"
 done
-test -x .venv/bin/python || "$(brew --prefix python@3.12)/bin/python3.12" -m venv .venv
-source .venv/bin/activate
-python -m pip install -q -r requirements.txt
-python -u studio.py
+export KNOWLEDGE_ROOT="$root" TMPDIR="$system/temp" HF_HOME="$system/cache/huggingface"
+export XDG_CACHE_HOME="$system/cache" PIP_CACHE_DIR="$system/cache/pip" DENO_DIR="$system/cache/deno"
+venv="$system/.venv"
+test -x "$venv/bin/python" || "$(brew --prefix python@3.12)/bin/python3.12" -m venv "$venv"
+export PATH="$venv/bin:$PATH"
+if ! cmp -s requirements.txt "$venv/.installed"; then
+  "$venv/bin/python" -m pip install -q -r requirements.txt
+  cp requirements.txt "$venv/.installed"
+fi
+exec "$venv/bin/python" -u studio.py

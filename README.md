@@ -1,13 +1,25 @@
-# F6C Knowledge Studio · 0.1
+# Knowledge Studio · 0.2
 
 Lokálny prepis videa a obrazové poznámky pre Mac. Bez GPT API.
 
-## Prvé spustenie
+## Inštalácia na plochu
 
-1. Rozbaľ ZIP do samostatného priečinka. Potrebuješ Homebrew (https://brew.sh), internet a miesto na video, knižnice a model. V Termináli v tomto priečinku spusti `bash Start.command` alebo otvor Start.command dvojklikom.
-2. Skript cez Homebrew doplní chýbajúci Python 3.12, FFmpeg a Deno. Python balíky uloží do .venv. Prvý prepis stiahne model Whisper small do lokálnej cache.
-3. Vlož URL jedného dostupného videa alebo úplnú cestu k lokálnemu súboru a stlač Enter. Použi materiál, ktorý smieš stiahnuť a spracovať. Ak YouTube odmietne prístup, použi vlastný súbor. Pre aktualizáciu sťahovania spusti `.venv/bin/python -m pip install -U 'yt-dlp[default]'`.
-4. Po dokončení sa otvorí index.html. V priečinku ~/F6C-Knowledge nájdeš aj ZIP s HTML, transcript.txt, timeline.json a JPG. Kliknutím zväčšíš snímku, čas pod ňou otvorí miesto na YouTube. Pred zdieľaním skontroluj citlivé údaje.
+Potrebuješ Homebrew a prístup k súkromnému repozitáru. Na prvú inštaláciu v Termináli spusti
+
+```bash
+git clone https://github.com/DUPLINSKYF6C/F6C-Knowledge-Studio.git "$HOME/Desktop/Knowledge Studio/.system/scripts" &&
+bash "$HOME/Desktop/Knowledge Studio/.system/scripts/Start.command"
+```
+
+Ďalšie spustenia stačí otvoriť Start.command na ploche v Knowledge Studio. Pre aktualizáciu použi git -C "$HOME/Desktop/Knowledge Studio/.system/scripts" pull --ff-only a spusti znova.
+
+Homebrew doplní Python 3.12, FFmpeg a Deno do svojho prostredia. Skrytý priečinok .system obsahuje scripts (git), .venv (Python knižnice), models/whisper (model small od prvého prepisu), cache a temp. Priečinky logs, config a database sú pripravené pre ďalší vývoj. Pôvodné dáta v ~/F6C-Knowledge zostanú na mieste.
+
+Vlož odkaz na jedno video alebo úplnú cestu k lokálnemu súboru. Použi materiál, ktorý smieš spracovať. Ak YouTube odmietne prístup, použi vlastný súbor.
+
+- Library/YouTube a Library/Videos obsahujú HTML, prepis, časovú os a snímky.
+- Library/Documents, Library/Notes a Skills sú pripravené na neskoršie použitie.
+- Exports obsahuje ZIP bez originálu. Pred zdieľaním skontroluj citlivé údaje.
 
 Video z YouTube je dočasné. Lokálny originál sa nemení. Spracúva sa celé video od začiatku aj pri odkaze s časom. Whisper na CPU automaticky rozpoznáva jazyk. Prepis môže obsahovať chyby. Snímky sa vyberajú pri výraznom strihu po minimálne 4 sekundách alebo približne každých 25 sekúnd. Jemné zmeny nastavení môžu chýbať. Segmenty patria k snímke podľa začiatku reči.
 

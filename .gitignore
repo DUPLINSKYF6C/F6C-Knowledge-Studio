@@ -3,3 +3,7 @@ __pycache__/
 .DS_Store
 *.zip
 .env
+/.system/
+/Library/
+/Skills/
+/Exports/
